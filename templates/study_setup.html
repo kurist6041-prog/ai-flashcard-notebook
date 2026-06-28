@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}問題を解く | AI資格暗記帳{% endblock %}
+{% block content %}
+<div class="form-card panel">
+  <a class="back-link" href="{{ url_for('deck_detail', deck_id=deck.deck_id) }}">{{ deck.deck_name }}へ戻る</a>
+  <h1>問題を解く</h1>
+  <p>出題数を選択してください。登録済み問題数より多い場合は、全問題を出題します。</p>
+  <form method="post">
+    <div class="option-grid">
+      {% for option in options %}
+        <label class="option-tile">
+          <input name="question_count" type="radio" value="{{ option }}" {% if loop.first %}checked{% endif %}>
+          <span>{{ option }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    <button class="button button-accent" type="submit">開始</button>
+  </form>
+</div>
+{% endblock %}

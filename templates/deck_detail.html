@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.deck_name }} | AI資格暗記帳{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('index') }}">暗記帳一覧へ戻る</a>
+<div class="page-heading deck-heading">
+  <div>
+    <h1>{{ deck.deck_name }}</h1>
+    <p>登録されている問題カード数: <strong>{{ stats.total_questions }}</strong></p>
+  </div>
+  <div class="detail-actions">
+    <a class="button button-primary" href="{{ url_for('create_card', deck_id=deck.deck_id) }}">Markdown登録</a>
+    <a class="button button-accent" href="{{ url_for('practice_setup', deck_id=deck.deck_id) }}">問題を解く</a>
+    <a class="button" href="{{ url_for('review_start', deck_id=deck.deck_id) }}">復習する</a>
+  </div>
+</div>
+
+<section class="summary-grid three">
+  <div class="panel metric"><strong>{{ stats.total_questions }}</strong><span>総問題数</span></div>
+  <div class="panel metric"><strong>{{ stats.total_attempts }}</strong><span>総出題回数</span></div>
+  <div class="panel metric"><strong>{{ stats.average_accuracy }}%</strong><span>全体正答率</span></div>
+  <div class="panel metric"><strong>{{ stats.total_correct }}</strong><span>総正解数</span></div>
+  <div class="panel metric"><strong>{{ stats.total_incorrect }}</strong><span>総不正解数</span></div>
+  <div class="panel metric"><strong>{{ stats.review_question_count }}</strong><span>復習対象問題数</span></div>
+</section>
+
+<section class="summary-grid three">
+  <div class="panel metric"><strong>{{ stats.today_count }}</strong><span>今日解いた問題数</span></div>
+  <div class="panel metric"><strong>{{ stats.week_count }}</strong><span>今週解いた問題数</span></div>
+  <div class="panel metric"><strong>{{ stats.month_count }}</strong><span>今月解いた問題数</span></div>
+</section>
+
+{% if questions %}
+  <section class="section-block">
+    <h2>問題カード</h2>
+    <div class="card-grid">
+      {% for question in questions %}
+        <a class="panel question-card" href="{{ url_for('card_detail', question_id=question.question_id) }}">
+          <div class="card-meta">
+            <span>{{ question.category }}</span>
+            <span>{{ question.importance }}</span>
+          </div>
+          <h3>{{ question.question }}</h3>
+          <div class="stats-row">
+            <small>出題 {{ question.total_attempts }}回</small>
+            <small>正答率 {{ question.accuracy_rate }}%</small>
+            {% if question.is_review_target %}<small class="text-ng">復習対象</small>{% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+{% else %}
+  <div class="panel empty-state">
+    <h2>まだ問題がありません</h2>
+    <p>Markdown登録から教材本文を追加すると、重要項目に応じて問題が自動生成されます。</p>
+  </div>
+{% endif %}
+{% endblock %}

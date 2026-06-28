@@ -1,0 +1,9 @@
+.env
+.env.example
+log.txt
+.venv/
+__pycache__/
+*.pyc
+local_data.db
+local_uploads/*
+!local_uploads/.gitkeep

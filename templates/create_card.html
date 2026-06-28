@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Markdownファイル登録 | AI資格暗記帳{% endblock %}
+{% block content %}
+<div class="form-card panel">
+  <a class="back-link" href="{{ url_for('deck_detail', deck_id=deck.deck_id) }}">{{ deck.deck_name }}へ戻る</a>
+  <h1>Markdownファイルを登録</h1>
+  <p>MarkdownファイルをS3へ配置し、Knowledge Baseの内容を参照して4択問題を生成します。</p>
+  <form method="post" enctype="multipart/form-data">
+    <label for="topic">テーマ</label>
+    <input id="topic" name="topic" type="text" placeholder="例: Amazon S3" required>
+
+    <label for="question_count">生成する問題数</label>
+    <input id="question_count" name="question_count" type="number" min="1" max="100" value="3" required>
+
+    <label for="markdown_file">Markdownファイル</label>
+    <input id="markdown_file" name="markdown_file" type="file" accept=".md,.markdown,text/markdown,text/plain" required>
+
+    <p class="hint">
+      OpenSearch Serverlessは使用しません。S3に配置したMarkdownをBedrock Knowledge Basesで同期し、
+      S3 Vectorsに保存されたEmbeddingを使ってRetrieveAndGenerateを呼び出します。
+    </p>
+    <div class="actions">
+      <button class="button button-primary" type="submit">Knowledge Baseから問題を生成</button>
+      <a class="button" href="{{ url_for('deck_detail', deck_id=deck.deck_id) }}">戻る</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

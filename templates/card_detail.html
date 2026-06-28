@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}問題カード | AI資格暗記帳{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('deck_detail', deck_id=card.deck_id) }}">暗記帳へ戻る</a>
+
+<article class="panel question-detail">
+  <div class="card-meta">
+    <span>{{ card.category }}</span>
+    <span>重要度 {{ card.importance }}</span>
+    <span>{{ card.difficulty }}</span>
+    {% if card.is_review_target %}<span class="review-badge">復習対象</span>{% endif %}
+  </div>
+  <h1>{{ card.question }}</h1>
+  <p class="source-line">
+    出典: {{ card.source_title }}
+    {% if card.source_url %}
+      <a href="{{ card.source_url }}" target="_blank" rel="noreferrer">URLを開く</a>
+    {% endif %}
+  </p>
+  <div class="choice-summary">
+    {% for key, text in card.choices.items() %}
+      <p><strong>{{ key }}.</strong> {{ text }}</p>
+    {% endfor %}
+  </div>
+</article>
+
+<section class="panel explanation">
+  <h2>正解と解説</h2>
+  <p class="correct-choice">正解: <strong>{{ card.correct_answer }}</strong></p>
+  <p>{{ card.explanation }}</p>
+</section>
+
+<section class="summary-grid three">
+  <div class="panel metric"><strong>{{ card.total_attempts }}</strong><span>出題回数</span></div>
+  <div class="panel metric"><strong>{{ card.accuracy_rate }}%</strong><span>正答率</span></div>
+  <div class="panel metric"><strong>{{ card.consecutive_correct_count }}</strong><span>連続正解</span></div>
+</section>
+{% endblock %}

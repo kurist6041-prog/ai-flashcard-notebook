@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}暗記帳一覧 | AI資格暗記帳{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>暗記帳一覧</h1>
+    <p>資格や分野ごとに暗記帳を作成し、Markdown教材から4択問題を生成します。</p>
+  </div>
+</div>
+
+<section class="panel create-deck-panel">
+  <form method="post" class="inline-form">
+    <label for="deck_name">新しい暗記帳</label>
+    <input id="deck_name" name="deck_name" type="text" placeholder="例: Azure、AWS、Linux、Java" required>
+    <button class="button button-primary" type="submit">作成</button>
+  </form>
+</section>
+
+{% if decks %}
+  <div class="deck-grid">
+    {% for deck in decks %}
+      <a class="panel deck-card" href="{{ url_for('deck_detail', deck_id=deck.deck_id) }}">
+        <h2>{{ deck.deck_name }}</h2>
+        <div class="deck-metrics">
+          <div><strong>{{ deck.question_count }}</strong><span>問題</span></div>
+          <div><strong>{{ deck.average_accuracy }}%</strong><span>正答率</span></div>
+          <div><strong>{{ deck.review_question_count }}</strong><span>復習対象</span></div>
+        </div>
+        <small>更新日 {{ deck.updated_at[:10] }}</small>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="panel empty-state">
+    <h2>最初の暗記帳を作成しましょう</h2>
+    <p>暗記帳を作ると、その中にMarkdown教材から生成した問題を保存できます。</p>
+  </div>
+{% endif %}
+{% endblock %}

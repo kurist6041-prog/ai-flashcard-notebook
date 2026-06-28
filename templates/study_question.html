@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}問題 {{ current_number }} | AI資格暗記帳{% endblock %}
+{% block content %}
+<div class="study-layout">
+  <p class="progress">問題 {{ current_number }} / {{ total_questions }}</p>
+  <article class="panel question-detail">
+    <div class="card-meta">
+      <span>{{ card.category }}</span>
+      <span>{{ card.importance }}</span>
+      <span>{{ card.difficulty }}</span>
+    </div>
+    <h1>{{ card.question }}</h1>
+    <form method="post" class="choice-list">
+      {% for key, text in card.choices.items() %}
+        <button class="button choice-button" name="selected_answer" value="{{ key }}" type="submit">
+          <strong>{{ key }}</strong>
+          <span>{{ text }}</span>
+        </button>
+      {% endfor %}
+    </form>
+  </article>
+</div>
+{% endblock %}

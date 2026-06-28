@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AI資格暗記帳{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('index') }}">AI資格暗記帳</a>
+    <nav class="nav-actions">
+      <a class="button button-primary" href="{{ url_for('index') }}">暗記帳一覧</a>
+    </nav>
+  </header>
+  <main class="container">
+    {% if is_local_mode %}
+      <div class="mode-banner">AWS未設定のためSQLiteローカル保存で動作中です。</div>
+    {% endif %}
+    {% if not is_bedrock_ready %}
+      <div class="mode-banner">Bedrock未設定のため、Markdownからローカル生成ロジックで問題を作成します。</div>
+    {% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

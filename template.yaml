@@ -1,0 +1,265 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless AI certification flashcard app.
+
+Parameters:
+  AppEnv:
+    Type: String
+    Default: prod
+  SecretKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+  DefaultUserId:
+    Type: String
+    Default: mvp-user
+  MarkdownS3Bucket:
+    Type: String
+  MarkdownS3Prefix:
+    Type: String
+    Default: materials
+  BedrockKnowledgeBaseId:
+    Type: String
+  BedrockDataSourceId:
+    Type: String
+    Default: ""
+  BedrockGenerationModelArn:
+    Type: String
+  BedrockRetrievalResults:
+    Type: String
+    Default: "5"
+  BedrockSyncAfterUpload:
+    Type: String
+    Default: "true"
+  BedrockSyncWaitSeconds:
+    Type: String
+    Default: "120"
+  BedrockSyncPollSeconds:
+    Type: String
+    Default: "5"
+  FrontendOrigin:
+    Type: String
+    Default: ""
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - arm64
+    MemorySize: 512
+    Timeout: 180
+    Tracing: Disabled
+
+Resources:
+  DecksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: deck_id
+          AttributeType: S
+        - AttributeName: user_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: deck_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: user_id-index
+          KeySchema:
+            - AttributeName: user_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  QuestionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: question_id
+          AttributeType: S
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: deck_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: question_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: user_id-index
+          KeySchema:
+            - AttributeName: user_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: deck_id-index
+          KeySchema:
+            - AttributeName: deck_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  StudyStatsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: stat_id
+          AttributeType: S
+        - AttributeName: question_id
+          AttributeType: S
+        - AttributeName: deck_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: stat_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: question_id-index
+          KeySchema:
+            - AttributeName: question_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: deck_id-index
+          KeySchema:
+            - AttributeName: deck_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  StudyResultsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: result_id
+          AttributeType: S
+        - AttributeName: user_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: result_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: user_id-index
+          KeySchema:
+            - AttributeName: user_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  AppFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda_function.handler
+      CodeUri: .
+      Environment:
+        Variables:
+          APP_ENV: !Ref AppEnv
+          SECRET_KEY: !Ref SecretKey
+          DEFAULT_USER_ID: !Ref DefaultUserId
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+          AWS_REGION: !Ref AWS::Region
+          DYNAMODB_DECKS_TABLE: !Ref DecksTable
+          DYNAMODB_QUESTIONS_TABLE: !Ref QuestionsTable
+          DYNAMODB_STUDY_STATS_TABLE: !Ref StudyStatsTable
+          DYNAMODB_STUDY_RESULTS_TABLE: !Ref StudyResultsTable
+          MARKDOWN_S3_BUCKET: !Ref MarkdownS3Bucket
+          MARKDOWN_S3_PREFIX: !Ref MarkdownS3Prefix
+          BEDROCK_KNOWLEDGE_BASE_ID: !Ref BedrockKnowledgeBaseId
+          BEDROCK_DATA_SOURCE_ID: !Ref BedrockDataSourceId
+          BEDROCK_GENERATION_MODEL_ARN: !Ref BedrockGenerationModelArn
+          BEDROCK_RETRIEVAL_RESULTS: !Ref BedrockRetrievalResults
+          BEDROCK_SYNC_AFTER_UPLOAD: !Ref BedrockSyncAfterUpload
+          BEDROCK_SYNC_WAIT_SECONDS: !Ref BedrockSyncWaitSeconds
+          BEDROCK_SYNC_POLL_SECONDS: !Ref BedrockSyncPollSeconds
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DecksTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuestionsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref StudyStatsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref StudyResultsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:RetrieveAndGenerate
+                - bedrock:Retrieve
+                - bedrock:ListDataSources
+                - bedrock:StartIngestionJob
+                - bedrock:GetIngestionJob
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub "arn:aws:s3:::${MarkdownS3Bucket}/*"
+
+  AppFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      AuthType: NONE
+      TargetFunctionArn: !Ref AppFunction
+
+  AppFunctionUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunctionUrl
+      FunctionName: !Ref AppFunction
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  AppFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AppFunction}"
+      RetentionInDays: 7
+
+  AppDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Origins:
+          - Id: lambda-function-url-origin
+            DomainName: !Select [2, !Split ["/", !GetAtt AppFunctionUrl.FunctionUrl]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              HTTPSPort: 443
+        DefaultCacheBehavior:
+          TargetOriginId: lambda-function-url-origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+            - PUT
+            - PATCH
+            - POST
+            - DELETE
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          MinTTL: 0
+          DefaultTTL: 0
+          MaxTTL: 0
+          ForwardedValues:
+            QueryString: true
+            Cookies:
+              Forward: all
+        PriceClass: PriceClass_100
+
+Outputs:
+  LambdaFunctionUrl:
+    Value: !GetAtt AppFunctionUrl.FunctionUrl
+  CloudFrontDomainName:
+    Value: !GetAtt AppDistribution.DomainName
+  DecksTableName:
+    Value: !Ref DecksTable
+  QuestionsTableName:
+    Value: !Ref QuestionsTable
+  StudyStatsTableName:
+    Value: !Ref StudyStatsTable
+  StudyResultsTableName:
+    Value: !Ref StudyResultsTable

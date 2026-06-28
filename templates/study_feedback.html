@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}回答結果 | AI資格暗記帳{% endblock %}
+{% block content %}
+<div class="form-card panel">
+  <div class="answer-result {{ 'answer-correct' if result.is_correct else 'answer-incorrect' }}">
+    {{ '正解です' if result.is_correct else '不正解です' }}
+    <span>次回復習: {{ result.next_review_at[:10] }}</span>
+  </div>
+  <p>あなたの回答: <strong>{{ result.selected_answer }}</strong></p>
+  <p>正解: <strong>{{ result.correct_answer }}</strong></p>
+  <section class="explanation-text">
+    <h2>解説</h2>
+    <p>{{ result.explanation }}</p>
+  </section>
+  <div class="actions">
+    {% if is_finished %}
+      <a class="button button-primary" href="{{ url_for('study_next') }}">暗記帳へ戻る</a>
+    {% else %}
+      <a class="button button-primary" href="{{ url_for('study_next') }}">次の問題へ</a>
+    {% endif %}
+    <a class="button" href="{{ url_for('deck_detail', deck_id=deck_id) }}">終了</a>
+  </div>
+</div>
+{% endblock %}
